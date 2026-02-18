@@ -1,0 +1,61 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "notify-cli"
+version = "0.1.0"
+description = "Cross-platform CLI for desktop notifications using Plyer. Works irrespective of OS (Windows/macOS/Linux) and simulates cleanly in Docker/CI."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "typer",
+  "rich",
+  "plyer",
+  # Platform-specific backend for Plyer notifications on macOS/iOS only
+  # (PEP 508 conditional marker). Fixes pyobjus ModuleNotFoundError without
+  # affecting other OSes/Docker installs. Other platforms (Linux/Windows)
+  # use native fallbacks or system pkgs (e.g., libnotify); see fallback in
+  # notify_cli/commands/notify.py and README.
+  # Ref: https://plyer.readthedocs.io/en/latest/index.html#platform-specific-dependencies
+  'pyobjus; platform_system == "Darwin"',
+]
+
+# Console script entrypoint: enables `notify "message"` UX
+[project.scripts]
+notify = "notify_cli.main:main"
+
+[dependency-groups]
+dev = [
+  "mypy",
+  "pytest",
+  "pytest-cov",
+  "ruff",
+]
+
+[tool.pytest.ini_options]
+addopts = "-q"
+testpaths = ["tests"]
+# Suppress non-critical warnings from Plyer platform detection (e.g., missing
+# dbus/notify-send in Docker/CI/Linux). Our notify fallback still works; these
+# are import-time only and don't affect functionality.
+filterwarnings = [
+  "ignore:.*dbus.*:UserWarning",
+  "ignore:.*notify-send.*:UserWarning",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src"]
+
+[tool.hatch.build.targets.wheel]
+# Package dir updated to match new project identity (notify_cli)
+packages = ["src/notify_cli"]
